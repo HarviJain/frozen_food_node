@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abhyuday Foods — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- ✅ API CLIENT -->
+<script src="src/api.js"></script>
+<style>
+:root{--ink:#1C1208;--bark:#3B2A14;--terra:#C0541A;--saffron:#E8930A;--turmeric:#F5C842;--cream:#FAF5EC;--parchment:#F0E8D4;--sage:#4A6741;--sage2:#6B9462;--mist:#EEE8DC;--white:#FFFDF8;--red:#dc2626;--blue:#1d4ed8;--sidebar-w:260px;--font-display:'Cormorant Garamond',serif;--font-body:'Outfit',sans-serif;--ease:cubic-bezier(.25,.46,.45,.94);}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:var(--font-body);background:#f5f0e8;color:var(--ink);}
+body{display:flex;flex-direction:column;}
+/* LOGIN */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bark);padding:16px;}
+.login-box{background:var(--white);border-radius:24px;padding:48px 40px;max-width:420px;width:100%;box-shadow:0 32px 80px rgba(28,18,8,.4);}
+.login-box h1{font-family:var(--font-display);font-size:36px;font-weight:700;color:var(--bark);margin-bottom:4px;}
+.login-box p{font-size:13px;color:#9a8a75;margin-bottom:32px;}
+.login-field{margin-bottom:18px;}
+.login-field label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:#7a6a55;margin-bottom:8px;}
+.login-field input{width:100%;padding:13px 16px;border:1.5px solid var(--parchment);border-radius:10px;font-family:var(--font-body);font-size:15px;background:var(--cream);color:var(--ink);outline:none;transition:.25s;}
+.login-field input:focus{border-color:var(--terra);background:#fff;}
+.login-err{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:14px;display:none;}
+.btn-login{width:100%;background:linear-gradient(135deg,var(--terra),var(--saffron));color:#fff;border:none;padding:15px;border-radius:50px;font-family:var(--font-display);font-size:18px;font-weight:600;cursor:pointer;transition:.3s;}
+.btn-login:hover{opacity:.9;transform:translateY(-1px);}
+/* APP LAYOUT */
+#app{display:none;flex:1;min-height:100vh;}
+#app.visible{display:flex;}
+.sidebar{width:var(--sidebar-w);background:var(--bark);display:flex;flex-direction:column;flex-shrink:0;position:fixed;top:0;left:0;height:100vh;z-index:200;overflow-y:auto;}
+.sidebar-brand{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,.1);}
+.sidebar-brand h2{font-family:var(--font-display);font-size:20px;font-weight:700;color:#fff;}
+.sidebar-brand p{font-size:11px;color:rgba(255,255,255,.45);margin-top:3px;}
+.sidebar-nav{padding:16px 12px;flex:1;}
+.nav-section{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.3);font-weight:600;padding:12px 8px 6px;margin-top:4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:rgba(255,255,255,.6);font-size:13px;font-weight:500;cursor:pointer;transition:.2s;margin-bottom:2px;}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+.nav-item.active{background:var(--terra);color:#fff;}
+.nav-item .ni-icon{font-size:16px;width:20px;text-align:center;}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.1);}
+.profile-row{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px;border-radius:10px;transition:.2s;position:relative;}
+.profile-row:hover{background:rgba(255,255,255,.08);}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--terra),var(--saffron));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;}
+.profile-info strong{display:block;color:#fff;font-size:13px;}
+.profile-info small{font-size:10px;color:rgba(255,255,255,.45);}
+.profile-dropdown{position:absolute;bottom:calc(100% + 4px);left:0;right:0;background:var(--white);border-radius:12px;padding:8px;box-shadow:0 8px 32px rgba(28,18,8,.3);display:none;z-index:300;}
+.profile-dropdown.open{display:block;}
+.pd-item{padding:9px 12px;border-radius:8px;font-size:13px;color:var(--ink);cursor:pointer;transition:.15s;display:flex;align-items:center;gap:8px;}
+.pd-item:hover{background:var(--parchment);}
+.pd-item.danger{color:var(--red);}
+.main-content{margin-left:var(--sidebar-w);flex:1;padding:32px;min-height:100vh;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;}
+.topbar h1{font-family:var(--font-display);font-size:32px;font-weight:700;color:var(--bark);}
+.topbar p{font-size:13px;color:#9a8a75;margin-top:2px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+.stat-card{background:var(--white);border-radius:16px;padding:20px;border-left:4px solid var(--terra);}
+.stat-card.blue{border-left-color:var(--blue);}
+.stat-card.green{border-left-color:var(--sage);}
+.stat-card.amber{border-left-color:var(--saffron);}
+.stat-card-val{font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--bark);}
+.stat-card-lbl{font-size:11px;color:#9a8a75;text-transform:uppercase;letter-spacing:1.5px;margin-top:4px;}
+.panel{background:var(--white);border-radius:20px;padding:28px;margin-bottom:24px;}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.panel-head h3{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--bark);}
+.panel-head p{font-size:12px;color:#9a8a75;margin-top:2px;}
+.btn{padding:9px 20px;border-radius:30px;border:none;font-family:var(--font-body);font-size:13px;font-weight:600;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--terra);color:#fff;}
+.btn-primary:hover{background:var(--saffron);}
+.btn-success{background:var(--sage);color:#fff;}
+.btn-success:hover{background:#3a5232;}
+.btn-ghost{background:var(--parchment);color:var(--bark);}
+.btn-ghost:hover{background:var(--mist);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-danger:hover{opacity:.85;}
+.btn-sm{padding:6px 14px;font-size:12px;}
+.btn-icon{width:32px;height:32px;padding:0;justify-content:center;border-radius:8px;}
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{text-align:left;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#9a8a75;font-weight:600;padding:0 12px 12px;border-bottom:1px solid var(--parchment);}
+.data-table td{padding:12px;border-bottom:1px solid var(--parchment);font-size:13px;color:var(--ink);vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:var(--cream);}
+.td-actions{display:flex;gap:6px;align-items:center;}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.badge-active{background:#dcfce7;color:var(--sage);}
+.badge-inactive{background:#fee2e2;color:var(--red);}
+.badge-new{background:#fef3c7;color:#92400e;}
+.badge-seen{background:#f3f4f6;color:#6b7280;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.form-row.cols1{grid-template-columns:1fr;}
+.form-group label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:600;color:#7a6a55;margin-bottom:6px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 14px;border:1.5px solid var(--parchment);border-radius:10px;font-family:var(--font-body);font-size:14px;background:var(--cream);color:var(--ink);outline:none;transition:.2s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--terra);background:#fff;}
+.form-group textarea{min-height:70px;resize:vertical;}
+/* IMAGE UPLOAD AREA */
+.img-upload-area{border:2px dashed var(--parchment);border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:.2s;background:var(--cream);position:relative;}
+.img-upload-area:hover{border-color:var(--terra);background:var(--white);}
+.img-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.img-upload-area .upload-icon{font-size:28px;margin-bottom:8px;}
+.img-upload-area p{font-size:12px;color:#9a8a75;}
+.img-upload-area strong{color:var(--terra);font-size:13px;}
+.img-preview{width:100%;max-height:140px;object-fit:cover;border-radius:8px;margin-top:10px;display:none;}
+.modal-veil{position:fixed;inset:0;background:rgba(28,18,8,.7);backdrop-filter:blur(8px);z-index:5000;display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-veil.open{display:flex;}
+.modal-box{background:var(--white);border-radius:24px;max-width:560px;width:100%;padding:36px;position:relative;max-height:90vh;overflow-y:auto;}
+.modal-box h3{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--bark);margin-bottom:20px;}
+.modal-close{position:absolute;top:16px;right:16px;background:var(--parchment);border:none;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+.modal-close:hover{background:var(--terra);color:#fff;}
+.modal-footer{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bark);color:#fff;padding:12px 20px;border-radius:12px;font-size:13px;font-weight:500;z-index:9999;transform:translateY(80px);opacity:0;transition:.35s var(--ease);pointer-events:none;}
+.toast.show{transform:none;opacity:1;}
+.toast.success{background:var(--sage);}
+.toast.error{background:var(--red);}
+.enq-detail{background:var(--cream);border-radius:12px;padding:16px;margin-bottom:12px;}
+.enq-detail dt{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#9a8a75;font-weight:600;margin-bottom:3px;}
+.enq-detail dd{font-size:14px;color:var(--ink);margin-bottom:10px;}
+.toggle-wrap{display:flex;align-items:center;gap:8px;}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:#ddd;border-radius:20px;cursor:pointer;transition:.3s;}
+.toggle-slider::before{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:.3s;}
+.toggle input:checked + .toggle-slider{background:var(--sage);}
+.toggle input:checked + .toggle-slider::before{transform:translateX(16px);}
+.toggle-label{font-size:12px;color:#7a6a55;}
+.prod-img-preview{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--parchment);}
+@media(max-width:900px){.sidebar{width:220px;}.main-content{margin-left:220px;}.stats-row{grid-template-columns:1fr 1fr;}}
+@media(max-width:680px){.sidebar{display:none;}.main-content{margin-left:0;padding:16px;}.stats-row{grid-template-columns:1fr;}.form-row{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1>Admin Panel</h1>
+    <p>Abhyuday Bharat Food Cluster · Secure Access</p>
+    <div class="login-err" id="login-err">Invalid username or password.</div>
+    <div class="login-field"><label>Username</label><input type="text" id="login-user" placeholder="admin" autocomplete="username"></div>
+    <div class="login-field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"></div>
+    <button class="btn-login" onclick="doLogin()">Sign In →</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img src="src/products/logo.png" alt="Logo" style="width:44px;margin-bottom:10px;border-radius:50%;" onerror="this.style.display='none'">
+      <h2>Abhyuday Foods</h2>
+      <p>Admin Panel v3.0 · MongoDB</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <div class="nav-item active" onclick="showSection('dashboard')" id="nav-dashboard"><span class="ni-icon">📊</span>Dashboard</div>
+      <div class="nav-item" onclick="showSection('enquiries')" id="nav-enquiries"><span class="ni-icon">📬</span>Enquiries <span id="enq-badge" style="margin-left:auto;background:var(--terra);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;display:none;"></span></div>
+      <div class="nav-section">Catalogue</div>
+      <div class="nav-item" onclick="showSection('categories')" id="nav-categories"><span class="ni-icon">🗂️</span>Categories</div>
+      <div class="nav-item" onclick="showSection('products')" id="nav-products"><span class="ni-icon">📦</span>Products</div>
+      <div class="nav-section">Settings</div>
+      <div class="nav-item" onclick="showSection('contact-settings')" id="nav-contact-settings"><span class="ni-icon">📞</span>Contact Info</div>
+      <div class="nav-item" onclick="window.open('index.html','_blank')" id="nav-website"><span class="ni-icon">🌐</span>View Website</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="profile-row" onclick="toggleProfile()" id="profile-toggle">
+        <div class="avatar" id="avatar-initials">AD</div>
+        <div class="profile-info"><strong id="sidebar-username">Admin</strong><small>Administrator</small></div>
+        <span style="color:rgba(255,255,255,.4);font-size:12px;margin-left:auto;">▲</span>
+        <div class="profile-dropdown" id="profile-dropdown">
+          <div class="pd-item" onclick="openChangePwModal()">🔑 Change Password</div>
+          <div class="pd-item danger" onclick="doLogout()">🚪 Logout</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <!-- DASHBOARD -->
+    <section id="section-dashboard">
+      <div class="topbar"><div><h1>Dashboard</h1><p>Welcome back — all data live from MongoDB</p></div><div class="topbar-right"><a href="index.html" target="_blank" class="btn btn-ghost btn-sm">🌐 View Website</a></div></div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-card-val" id="stat-total-products">—</div><div class="stat-card-lbl">Total Products</div></div>
+        <div class="stat-card blue"><div class="stat-card-val" id="stat-total-cats">—</div><div class="stat-card-lbl">Categories</div></div>
+        <div class="stat-card green"><div class="stat-card-val" id="stat-enquiries">—</div><div class="stat-card-lbl">Total Enquiries</div></div>
+        <div class="stat-card amber"><div class="stat-card-val" id="stat-new-enq">—</div><div class="stat-card-lbl">New (Unread)</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Recent Enquiries</h3><p>Latest 5 customer enquiries</p></div><button class="btn btn-ghost btn-sm" onclick="showSection('enquiries')">View All</button></div>
+        <table class="data-table"><thead><tr><th>Name</th><th>Company</th><th>Phone</th><th>Date</th><th>Status</th></tr></thead><tbody id="dash-enq-table"><tr><td colspan="5" style="color:#9a8a75;padding:20px 12px;">Loading…</td></tr></tbody></table>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Category Summary</h3></div></div>
+        <table class="data-table"><thead><tr><th>Category</th><th>Products</th><th>Status</th></tr></thead><tbody id="dash-cat-table"></tbody></table>
+      </div>
+    </section>
+
+    <!-- ENQUIRIES -->
+    <section id="section-enquiries" style="display:none;">
+      <div class="topbar"><div><h1>Enquiries</h1><p>All B2B enquiries — stored in MongoDB</p></div>
+        <div class="topbar-right">
+          <button class="btn btn-ghost btn-sm" onclick="markAllSeen()">Mark All Read</button>
+          <button class="btn btn-danger btn-sm" onclick="clearEnquiries()">Clear All</button>
+        </div>
+      </div>
+      <div class="panel">
+        <table class="data-table"><thead><tr><th>Name</th><th>Company</th><th>Phone / Email</th><th>Business Type</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="enq-tbody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section id="section-categories" style="display:none;">
+      <div class="topbar"><div><h1>Categories</h1><p>Saved to MongoDB — changes live on website immediately</p></div><div class="topbar-right"><button class="btn btn-primary" onclick="openAddCatModal()">+ Add Category</button></div></div>
+      <div class="panel">
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#92400e;">⚡ All changes are saved directly to MongoDB and immediately reflected on the website.</div>
+        <table class="data-table"><thead><tr><th>Emoji</th><th>Category Name</th><th>ID / Slug</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cat-tbody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- PRODUCTS -->
+    <section id="section-products" style="display:none;">
+      <div class="topbar"><div><h1>Products</h1><p>Product images stored as binary in MongoDB</p></div><div class="topbar-right"><button class="btn btn-primary" onclick="openAddProductModal()">+ Add Product</button></div></div>
+      <div class="panel">
+        <div style="margin-bottom:16px;display:flex;gap:8px;align-items:center;">
+          <label style="font-size:12px;font-weight:600;color:#7a6a55;">Filter:</label>
+          <select id="prod-filter-cat" onchange="loadProductsTable()" style="padding:7px 14px;border-radius:8px;border:1.5px solid var(--parchment);font-family:var(--font-body);font-size:13px;background:var(--cream);color:var(--ink);outline:none;"></select>
+        </div>
+        <table class="data-table"><thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Sub</th><th>Pack Sizes</th><th>Tags</th><th>Status</th><th>Actions</th></tr></thead><tbody id="prod-tbody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="section-contact-settings" style="display:none;">
+      <div class="topbar"><div><h1>Contact Info</h1><p>Saved to MongoDB — shown on website</p></div></div>
+      <div class="panel" style="max-width:620px;">
+        <div class="panel-head"><div><h3>Business Contact</h3></div></div>
+        <div class="form-row cols1"><div class="form-group"><label>Address</label><textarea id="ci-address" rows="3" placeholder="Full address"></textarea></div></div>
+        <div class="form-row"><div class="form-group"><label>Phone</label><input id="ci-phone" type="tel" placeholder="+91 XXXXX XXXXX"></div><div class="form-group"><label>Email</label><input id="ci-email" type="email" placeholder="info@company.com"></div></div>
+        <div class="form-row cols1"><div class="form-group"><label>Business Hours</label><input id="ci-hours" placeholder="Mon – Sat, 9 AM – 6 PM IST"></div></div>
+        <button class="btn btn-primary" onclick="saveContactInfo()">Save to Database</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODALS -->
+
+<!-- ADD/EDIT CATEGORY -->
+<div class="modal-veil" id="cat-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeCatModal()">✕</button>
+    <h3 id="cat-modal-title">Add Category</h3>
+    <input type="hidden" id="cat-edit-db-id">
+    <div class="form-row">
+      <div class="form-group"><label>Emoji *</label><input id="cat-emoji" placeholder="🍟" maxlength="4" style="font-size:20px;text-align:center;"></div>
+      <div class="form-group"><label>Category Name *</label><input id="cat-name" placeholder="e.g. Frozen Chinese"></div>
+    </div>
+    <div class="form-row cols1">
+      <div class="form-group">
+        <label>Slug / ID * <small style="text-transform:none;letter-spacing:0;font-weight:400;color:#9a8a75;">(lowercase, no spaces)</small></label>
+        <input id="cat-slug" placeholder="e.g. chinese" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
+      </div>
+    </div>
+    <div class="form-row cols1">
+      <div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="cat-active" checked><span class="toggle-slider"></span></label><span class="toggle-label">Active (visible on website)</span></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeCatModal()">Cancel</button><button class="btn btn-primary" onclick="saveCat()">Save to Database</button></div>
+  </div>
+</div>
+
+<!-- ADD/EDIT PRODUCT with Image Upload -->
+<div class="modal-veil" id="prod-modal">
+  <div class="modal-box" style="max-width:620px;">
+    <button class="modal-close" onclick="closeProdModal()">✕</button>
+    <h3 id="prod-modal-title">Add Product</h3>
+    <input type="hidden" id="prod-edit-db-id">
+    <div class="form-row">
+      <div class="form-group"><label>Category *</label><select id="prod-cat"><option value="">Select category</option></select></div>
+      <div class="form-group"><label>Sub-category *</label><input id="prod-sub" placeholder="e.g. French Fries"></div>
+    </div>
+    <div class="form-row cols1"><div class="form-group"><label>Product Name *</label><input id="prod-name" placeholder="e.g. Straight Cut French Fries"></div></div>
+    <div class="form-row cols1"><div class="form-group"><label>Pack Sizes *</label><input id="prod-qty" placeholder="e.g. 400g · 1kg · 2.5kg · 10kg"></div></div>
+    <!-- IMAGE UPLOAD — stored in MongoDB -->
+    <div class="form-row cols1">
+      <div class="form-group">
+        <label>Product Image (Upload to MongoDB)</label>
+        <div class="img-upload-area" id="img-upload-area">
+          <input type="file" id="prod-image-file" accept="image/*" onchange="handleImagePreview(this)">
+          <div class="upload-icon">🖼️</div>
+          <strong>Click to upload image</strong>
+          <p>PNG, JPG, WEBP up to 10MB — stored in database</p>
+          <img class="img-preview" id="img-preview" src="" alt="Preview">
+        </div>
+        <div id="current-img-info" style="display:none;margin-top:8px;font-size:12px;color:#9a8a75;"></div>
+      </div>
+    </div>
+    <div class="form-row cols1"><div class="form-group"><label>Product Note / Description</label><textarea id="prod-note" placeholder="Short description…"></textarea></div></div>
+    <div class="form-row cols1"><div class="form-group"><label>Tags (comma separated)</label><input id="prod-tags" placeholder="e.g. Frozen, RTE"></div></div>
+    <div class="form-row cols1"><div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="prod-active" checked><span class="toggle-slider"></span></label><span class="toggle-label">Active (visible on website)</span></div></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeProdModal()">Cancel</button><button class="btn btn-primary" onclick="saveProduct()">Save to Database</button></div>
+  </div>
+</div>
+
+<!-- ENQUIRY DETAIL -->
+<div class="modal-veil" id="enq-modal">
+  <div class="modal-box" style="max-width:480px;">
+    <button class="modal-close" onclick="closeModal('enq-modal')">✕</button>
+    <h3>Enquiry Details</h3>
+    <dl class="enq-detail" id="enq-detail-body"></dl>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('enq-modal')">Close</button></div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD -->
+<div class="modal-veil" id="change-pw-modal">
+  <div class="modal-box" style="max-width:380px;">
+    <button class="modal-close" onclick="closeModal('change-pw-modal')">✕</button>
+    <h3>Change Password</h3>
+    <div class="form-row cols1"><div class="form-group"><label>Current Password</label><input type="password" id="pw-current" placeholder="Current password"></div></div>
+    <div class="form-row cols1"><div class="form-group"><label>New Password</label><input type="password" id="pw-new" placeholder="New password (min 6 chars)"></div></div>
+    <div class="form-row cols1"><div class="form-group"><label>Confirm Password</label><input type="password" id="pw-confirm" placeholder="Re-enter new password"></div></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('change-pw-modal')">Cancel</button><button class="btn btn-primary" onclick="doChangePassword()">Update Password</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   ADMIN PANEL — Full MongoDB Integration
+   All data operations go through API → Node → MongoDB
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── TOAST ── */
+var _tt=null;
+function showToast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='toast '+(type||'')+' show';clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),3200);}
+
+/* ── HELPERS ── */
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtDate(d){if(!d)return'—';try{return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});}catch(e){return d;}}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+/* ── LOGIN ── */
+async function doLogin(){
+  var u=document.getElementById('login-user').value.trim();
+  var p=document.getElementById('login-pass').value;
+  if(!u||!p){document.getElementById('login-err').style.display='block';return;}
+  try {
+    var res=await API.login(u,p);
+    API.setToken(res.token);
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').classList.add('visible');
+    document.getElementById('sidebar-username').textContent=u;
+    document.getElementById('avatar-initials').textContent=u.substring(0,2).toUpperCase();
+    document.getElementById('login-err').style.display='none';
+    showSection('dashboard');
+  } catch(e){document.getElementById('login-err').style.display='block';}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!API.isLoggedIn())doLogin();});
+
+function doLogout(){API.logout();document.getElementById('app').classList.remove('visible');document.getElementById('login-screen').style.display='flex';document.getElementById('login-pass').value='';closeProfileDropdown();}
+
+/* ── PROFILE DROPDOWN ── */
+function toggleProfile(){var dd=document.getElementById('profile-dropdown');dd.classList.toggle('open');if(dd.classList.contains('open'))setTimeout(()=>document.addEventListener('click',closeProfileOnOutside),10);}
+function closeProfileDropdown(){document.getElementById('profile-dropdown').classList.remove('open');document.removeEventListener('click',closeProfileOnOutside);}
+function closeProfileOnOutside(e){if(!e.target.closest('#profile-toggle'))closeProfileDropdown();}
+
+/* ── CHANGE PASSWORD ── */
+function openChangePwModal(){closeProfileDropdown();['pw-current','pw-new','pw-confirm'].forEach(id=>document.getElementById(id).value='');document.getElementById('change-pw-modal').classList.add('open');}
+async function doChangePassword(){
+  var cur=document.getElementById('pw-current').value;
+  var nw=document.getElementById('pw-new').value;
+  var conf=document.getElementById('pw-confirm').value;
+  if(nw.length<6){showToast('New password must be at least 6 characters','error');return;}
+  if(nw!==conf){showToast('Passwords do not match','error');return;}
+  try{await API.changePassword(cur,nw);closeModal('change-pw-modal');showToast('Password updated ✓','success');}
+  catch(e){showToast(e.message,'error');}
+}
+
+/* ── SECTION NAVIGATION ── */
+function showSection(name){
+  document.querySelectorAll('section[id^="section-"]').forEach(s=>s.style.display='none');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  var sec=document.getElementById('section-'+name);var nav=document.getElementById('nav-'+name);
+  if(sec)sec.style.display='block';if(nav)nav.classList.add('active');
+  if(name==='dashboard')loadDashboard();
+  if(name==='enquiries')loadEnquiries();
+  if(name==='categories')loadCatTable();
+  if(name==='products'){loadCatFilterOptions();loadProductsTable();}
+  if(name==='contact-settings')loadContactForm();
+}
+
+/* ── DASHBOARD ── */
+async function loadDashboard(){
+  try {
+    var [stats,enqs,cats]=await Promise.all([API.adminGetStats(),API.adminGetEnquiries(),API.adminGetCategories()]);
+    document.getElementById('stat-total-products').textContent=stats.totalProducts;
+    document.getElementById('stat-total-cats').textContent=stats.totalCats;
+    document.getElementById('stat-enquiries').textContent=stats.totalEnquiries;
+    document.getElementById('stat-new-enq').textContent=stats.newEnquiries;
+    updateEnqBadge(stats.newEnquiries);
+    var et=document.getElementById('dash-enq-table');
+    et.innerHTML=enqs.length
+      ?enqs.slice(0,5).map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.company)}</td><td>${esc(e.phone)}</td><td>${fmtDate(e.date)}</td><td><span class="badge ${e.seen?'badge-seen':'badge-new'}">${e.seen?'Read':'New'}</span></td></tr>`).join('')
+      :'<tr><td colspan="5" style="color:#9a8a75;padding:20px 12px;">No enquiries yet.</td></tr>';
+    var ct=document.getElementById('dash-cat-table');
+    ct.innerHTML=cats.map(c=>`<tr><td>${c.emoji} ${esc(c.name)}</td><td>—</td><td><span class="badge ${c.active?'badge-active':'badge-inactive'}">${c.active?'Active':'Hidden'}</span></td></tr>`).join('');
+  } catch(e){showToast('Could not load dashboard: '+e.message,'error');}
+}
+
+function updateEnqBadge(n){var b=document.getElementById('enq-badge');if(n>0){b.textContent=n;b.style.display='inline-block';}else b.style.display='none';}
+
+/* ── ENQUIRIES ── */
+var _enqs=[];
+async function loadEnquiries(){
+  try{_enqs=await API.adminGetEnquiries();renderEnquiries();}
+  catch(e){showToast('Error loading enquiries: '+e.message,'error');}
+}
+function renderEnquiries(){
+  var tb=document.getElementById('enq-tbody');
+  if(!_enqs.length){tb.innerHTML='<tr><td colspan="7" style="color:#9a8a75;padding:20px 12px;">No enquiries yet.</td></tr>';return;}
+  tb.innerHTML=_enqs.map((e,i)=>`<tr>
+    <td>${esc(e.name)}</td><td>${esc(e.company)}</td>
+    <td>${esc(e.phone)}${e.email?`<br><small style="color:#9a8a75">${esc(e.email)}</small>`:''}</td>
+    <td>${esc(e.business_type||'—')}</td>
+    <td style="white-space:nowrap">${fmtDate(e.date)}</td>
+    <td><span class="badge ${e.seen?'badge-seen':'badge-new'}">${e.seen?'Read':'New'}</span></td>
+    <td><div class="td-actions">
+      <button class="btn btn-ghost btn-sm" onclick="viewEnquiry(${i})">View</button>
+      <button class="btn btn-danger btn-sm btn-icon" onclick="deleteEnquiry('${e._id||e.id}')">✕</button>
+    </div></td></tr>`).join('');
+}
+function viewEnquiry(idx){
+  var e=_enqs[idx];if(!e)return;
+  if(!e.seen){API.adminMarkSeen(e._id||e.id).catch(()=>{});e.seen=true;renderEnquiries();}
+  document.getElementById('enq-detail-body').innerHTML=
+    `<dt>Name</dt><dd>${esc(e.name)}</dd><dt>Company</dt><dd>${esc(e.company)}</dd><dt>Phone</dt><dd>${esc(e.phone)}</dd>
+     <dt>Email</dt><dd>${esc(e.email||'—')}</dd><dt>Business Type</dt><dd>${esc(e.business_type||'—')}</dd>
+     <dt>Date</dt><dd>${fmtDate(e.date)}</dd><dt>Message</dt><dd>${esc(e.message||'—')}</dd>`;
+  document.getElementById('enq-modal').classList.add('open');
+}
+async function deleteEnquiry(id){
+  if(!confirm('Delete this enquiry?'))return;
+  try{await API.adminDeleteEnquiry(id);await loadEnquiries();showToast('Enquiry deleted');}
+  catch(e){showToast(e.message,'error');}
+}
+async function markAllSeen(){
+  try{await API.adminMarkAllSeen();await loadEnquiries();updateEnqBadge(0);showToast('All marked as read','success');}
+  catch(e){showToast(e.message,'error');}
+}
+async function clearEnquiries(){
+  if(!confirm('Delete ALL enquiries?'))return;
+  try{await API.adminClearEnquiries();_enqs=[];renderEnquiries();updateEnqBadge(0);showToast('All enquiries cleared');}
+  catch(e){showToast(e.message,'error');}
+}
+
+/* ── CATEGORIES ── */
+var _cats=[];
+async function loadCatTable(){
+  try{_cats=await API.adminGetCategories();renderCatTable();}
+  catch(e){showToast('Error loading categories: '+e.message,'error');}
+}
+function renderCatTable(){
+  var tb=document.getElementById('cat-tbody');
+  if(!_cats.length){tb.innerHTML='<tr><td colspan="6" style="color:#9a8a75;padding:20px 12px;">No categories. Add one.</td></tr>';return;}
+  tb.innerHTML=_cats.map(c=>`<tr>
+    <td style="font-size:20px">${c.emoji}</td>
+    <td><strong>${esc(c.name)}</strong></td>
+    <td><code style="background:var(--parchment);padding:2px 8px;border-radius:6px;font-size:12px;">${esc(c.slug)}</code></td>
+    <td>—</td>
+    <td><span class="badge ${c.active?'badge-active':'badge-inactive'}">${c.active?'Active':'Hidden'}</span></td>
+    <td><div class="td-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openEditCatModal('${c._id}')">Edit</button>
+      <button class="btn ${c.active?'btn-ghost':'btn-success'} btn-sm" onclick="toggleCatActive('${c._id}',${!c.active})">${c.active?'Hide':'Show'}</button>
+      <button class="btn btn-danger btn-sm btn-icon" onclick="deleteCat('${c._id}')">✕</button>
+    </div></td></tr>`).join('');
+}
+function openAddCatModal(){
+  document.getElementById('cat-modal-title').textContent='Add Category';
+  document.getElementById('cat-edit-db-id').value='';
+  document.getElementById('cat-emoji').value='';
+  document.getElementById('cat-name').value='';
+  document.getElementById('cat-slug').value='';
+  document.getElementById('cat-slug').disabled=false;
+  document.getElementById('cat-active').checked=true;
+  document.getElementById('cat-modal').classList.add('open');
+}
+function openEditCatModal(dbId){
+  var c=_cats.find(x=>x._id===dbId);if(!c)return;
+  document.getElementById('cat-modal-title').textContent='Edit Category';
+  document.getElementById('cat-edit-db-id').value=dbId;
+  document.getElementById('cat-emoji').value=c.emoji;
+  document.getElementById('cat-name').value=c.name;
+  document.getElementById('cat-slug').value=c.slug;
+  document.getElementById('cat-active').checked=c.active;
+  var defaultSlugs=['vegs','fries','snacks','breads','curries','combo','millet','nonmillet'];
+  document.getElementById('cat-slug').disabled=defaultSlugs.includes(c.slug);
+  document.getElementById('cat-modal').classList.add('open');
+}
+function closeCatModal(){closeModal('cat-modal');}
+async function saveCat(){
+  var emoji=document.getElementById('cat-emoji').value.trim();
+  var name=document.getElementById('cat-name').value.trim();
+  var slug=document.getElementById('cat-slug').value.trim();
+  var active=document.getElementById('cat-active').checked;
+  var dbId=document.getElementById('cat-edit-db-id').value;
+  if(!emoji||!name||!slug){showToast('Please fill Emoji, Name and Slug','error');return;}
+  try {
+    if(dbId){await API.adminUpdateCategory(dbId,{emoji,name,slug,active});}
+    else{await API.adminAddCategory({emoji,name,slug,active});}
+    closeCatModal();await loadCatTable();
+    showToast(dbId?'Category updated ✓':'Category added ✓','success');
+  } catch(e){showToast(e.message,'error');}
+}
+async function toggleCatActive(dbId,newActive){
+  try{await API.adminUpdateCategory(dbId,{active:newActive});await loadCatTable();showToast('Category '+(newActive?'shown':'hidden')+' on website','success');}
+  catch(e){showToast(e.message,'error');}
+}
+async function deleteCat(dbId){
+  if(!confirm('Delete this category?'))return;
+  try{await API.adminDeleteCategory(dbId);await loadCatTable();showToast('Category deleted','success');}
+  catch(e){showToast(e.message,'error');}
+}
+
+/* ── PRODUCTS ── */
+var _prods=[];
+async function loadCatFilterOptions(){
+  try {
+    var cats=await API.adminGetCategories();
+    var sel=document.getElementById('prod-filter-cat');
+    sel.innerHTML='<option value="all">All Categories</option>'+cats.map(c=>`<option value="${c.slug}">${c.emoji} ${c.name}</option>`).join('');
+  } catch(e){}
+}
+async function loadProductsTable(){
+  try {
+    var cat=document.getElementById('prod-filter-cat')?.value||'all';
+    _prods=await API.adminGetProducts(cat);renderProductsTable();
+  } catch(e){showToast('Error loading products: '+e.message,'error');}
+}
+function renderProductsTable(){
+  var tb=document.getElementById('prod-tbody');
+  if(!_prods.length){tb.innerHTML='<tr><td colspan="8" style="color:#9a8a75;padding:20px 12px;">No products.</td></tr>';return;}
+  var cats=_cats.length?_cats:[];
+  tb.innerHTML=_prods.map(p=>{
+    var catInfo=cats.find(c=>c.slug===p.cat);
+    var catLabel=catInfo?`${catInfo.emoji} ${catInfo.name}`:p.cat;
+    var imgSrc=p.img||'src/products/mix frozen.jpg';
+    return `<tr>
+      <td><img class="prod-img-preview" src="${imgSrc}" onerror="this.src='src/products/mix frozen.jpg'" alt="${esc(p.name)}"></td>
+      <td><strong style="font-size:13px">${esc(p.name)}</strong></td>
+      <td><small>${catLabel}</small></td>
+      <td><small>${esc(p.sub)}</small></td>
+      <td><small style="color:#9a8a75">${esc(p.qty)}</small></td>
+      <td>${(p.tags||[]).map(t=>`<span class="badge badge-active" style="margin-right:2px">${esc(t)}</span>`).join('')}</td>
+      <td><span class="badge ${p.active?'badge-active':'badge-inactive'}">${p.active?'Active':'Hidden'}</span></td>
+      <td><div class="td-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openEditProdModal('${p._id||p.id}')">Edit</button>
+        <button class="btn ${p.active?'btn-ghost':'btn-success'} btn-sm" onclick="toggleProdActive('${p._id||p.id}')">${p.active?'Hide':'Show'}</button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteProd('${p._id||p.id}')">✕</button>
+      </div></td></tr>`;
+  }).join('');
+}
+
+function handleImagePreview(input){
+  var file=input.files[0];if(!file)return;
+  var preview=document.getElementById('img-preview');
+  var reader=new FileReader();
+  reader.onload=e=>{preview.src=e.target.result;preview.style.display='block';};
+  reader.readAsDataURL(file);
+}
+
+async function populateProdCatSelect(){
+  var cats=await API.adminGetCategories();
+  var sel=document.getElementById('prod-cat');
+  sel.innerHTML='<option value="">Select category</option>'+cats.map(c=>`<option value="${c.slug}">${c.emoji} ${c.name}</option>`).join('');
+}
+
+function openAddProductModal(){
+  populateProdCatSelect();
+  document.getElementById('prod-modal-title').textContent='Add Product';
+  document.getElementById('prod-edit-db-id').value='';
+  ['prod-cat','prod-sub','prod-name','prod-qty','prod-note','prod-tags'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('prod-active').checked=true;
+  document.getElementById('prod-image-file').value='';
+  document.getElementById('img-preview').style.display='none';
+  document.getElementById('current-img-info').style.display='none';
+  document.getElementById('prod-modal').classList.add('open');
+}
+function openEditProdModal(dbId){
+  var p=_prods.find(x=>(x._id||x.id)===dbId);if(!p)return;
+  populateProdCatSelect().then(()=>{
+    document.getElementById('prod-modal-title').textContent='Edit Product';
+    document.getElementById('prod-edit-db-id').value=dbId;
+    document.getElementById('prod-cat').value=p.cat;
+    document.getElementById('prod-sub').value=p.sub;
+    document.getElementById('prod-name').value=p.name;
+    document.getElementById('prod-qty').value=p.qty;
+    document.getElementById('prod-note').value=p.note||'';
+    document.getElementById('prod-tags').value=(p.tags||[]).join(', ');
+    document.getElementById('prod-active').checked=p.active!==false;
+    document.getElementById('prod-image-file').value='';
+    // Show current image info
+    if(p.img){
+      var prev=document.getElementById('img-preview');
+      prev.src=p.img;prev.style.display='block';
+      var info=document.getElementById('current-img-info');
+      info.textContent=p.hasImage?'✅ Image stored in MongoDB. Upload new to replace.':'Current: '+p.img;
+      info.style.display='block';
+    }
+    document.getElementById('prod-modal').classList.add('open');
+  });
+}
+function closeProdModal(){closeModal('prod-modal');}
+
+async function saveProduct(){
+  var cat=document.getElementById('prod-cat').value;
+  var sub=document.getElementById('prod-sub').value.trim();
+  var name=document.getElementById('prod-name').value.trim();
+  var qty=document.getElementById('prod-qty').value.trim();
+  var note=document.getElementById('prod-note').value.trim();
+  var tags=document.getElementById('prod-tags').value.trim();
+  var active=document.getElementById('prod-active').checked;
+  var dbId=document.getElementById('prod-edit-db-id').value;
+  var imgFile=document.getElementById('prod-image-file').files[0];
+  if(!cat||!sub||!name||!qty){showToast('Please fill all required fields','error');return;}
+
+  // Build FormData — sends image as multipart/form-data to Node → MongoDB
+  var fd=new FormData();
+  fd.append('cat',cat);fd.append('sub',sub);fd.append('name',name);
+  fd.append('qty',qty);fd.append('note',note);fd.append('tags',tags);
+  fd.append('active',active);
+  if(imgFile)fd.append('image',imgFile);  // binary image → stored in MongoDB
+
+  try {
+    if(dbId){await API.adminUpdateProduct(dbId,fd);}
+    else{await API.adminAddProduct(fd);}
+    closeProdModal();await loadProductsTable();
+    showToast(dbId?'Product updated ✓':'Product added ✓','success');
+  } catch(e){showToast(e.message,'error');}
+}
+
+async function toggleProdActive(dbId){
+  try{await API.adminToggleProduct(dbId);await loadProductsTable();showToast('Product visibility updated','success');}
+  catch(e){showToast(e.message,'error');}
+}
+async function deleteProd(dbId){
+  if(!confirm('Delete this product?'))return;
+  try{await API.adminDeleteProduct(dbId);await loadProductsTable();showToast('Product deleted','success');}
+  catch(e){showToast(e.message,'error');}
+}
+
+/* ── CONTACT INFO ── */
+async function loadContactForm(){
+  try{var c=await API.adminGetContact();document.getElementById('ci-address').value=c.address||'';document.getElementById('ci-phone').value=c.phone||'';document.getElementById('ci-email').value=c.email||'';document.getElementById('ci-hours').value=c.hours||'';}
+  catch(e){showToast('Error loading contact info','error');}
+}
+async function saveContactInfo(){
+  try{
+    await API.adminUpdateContact({address:document.getElementById('ci-address').value.trim(),phone:document.getElementById('ci-phone').value.trim(),email:document.getElementById('ci-email').value.trim(),hours:document.getElementById('ci-hours').value.trim()});
+    showToast('Contact info saved to database ✓','success');
+  } catch(e){showToast(e.message,'error');}
+}
+
+/* ── INIT ── */
+document.addEventListener('DOMContentLoaded',()=>{
+  // Check if already logged in (token in localStorage)
+  if(API.isLoggedIn()){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').classList.add('visible');
+    showSection('dashboard');
+  }
+});
+</script>
+</body>
+</html>
